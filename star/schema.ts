@@ -179,6 +179,7 @@ export function emitStarBodyJsonLd(c: StarField, id: string, dossier: SFDossier 
       tagline: dossier?.tagline,
       facts: dossier?.facts,
       media: dossier?.media,
+      mediaUploadDate: dossier?.meta?.acquired,
       lang: store.getters.getLang(),
     })
   )

@@ -113,15 +113,34 @@ export function bindStarFallback(canvas: HTMLCanvasElement): (() => void) | null
 
   if (typeof ResizeObserver === TYPE_STRINGS.UNDEFINED) return null
 
-  const ro = new ResizeObserver(() => paintStarFallback(canvas))
+  // Backing-store writes inside the notification turn can re-fire the
+  // observer on the same frame — coalesce through rAF like the other
+  // canvas observers (WebKit "ResizeObserver loop" guard).
+  let raf = 0
+
+  const ro = new ResizeObserver(() => {
+    if (raf) return
+
+    raf = requestAnimationFrame(() => {
+      raf = 0
+
+      paintStarFallback(canvas)
+    })
+  })
+
+  const dispose = () => {
+    ro.disconnect()
+
+    cancelAnimationFrame(raf)
+  }
 
   try {
     ro.observe(canvas)
   } catch {
     // A non-Element target (tests, exotic hosts) — the one-shot paint
     // already landed; the observer simply can't track it.
-    return () => ro.disconnect()
+    return dispose
   }
 
-  return () => ro.disconnect()
+  return dispose
 }

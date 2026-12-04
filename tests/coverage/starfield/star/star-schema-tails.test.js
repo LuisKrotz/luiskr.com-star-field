@@ -203,6 +203,7 @@ describe('star schema runtime emitters', () => {
           images: [{ src: TEST_URLS.IMG, caption: TEST_TEXT.HEADING, credit: TEST_TEXT.BODY }],
           videos: [{ src: TEST_URLS.VIDEO, poster: TEST_URLS.A, credit: TEST_TEXT.BODY }],
         },
+        meta: { acquired: '2026-10-09' },
       }
     )
 
@@ -213,7 +214,7 @@ describe('star schema runtime emitters', () => {
     expect(article.about.additionalProperty).toHaveLength(1)
     expect(article.isPartOf['@id']).toBe('https://luiskr.com/star-field-experiment#webpage')
     expect(graph.some((e) => e['@type'] === 'ImageObject')).toBe(true)
-    expect(graph.some((e) => e['@type'] === 'VideoObject')).toBe(true)
+    expect(graph.find((e) => e['@type'] === 'VideoObject').uploadDate).toBe('2026-10-09')
   })
 
   test('body emit falls back through names table then raw id', () => {
