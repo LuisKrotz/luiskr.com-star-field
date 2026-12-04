@@ -200,7 +200,7 @@ describe('bindStarFallback', () => {
     canvas.remove()
   })
 
-  test('returns a disposer that disconnects the observer', () => {
+  test('returns a disposer that disconnects the observer', async () => {
     const ctx = fake2d()
     let cb
     const disconnect = jest.fn()
@@ -220,6 +220,12 @@ describe('bindStarFallback', () => {
       }
     }
 
+    jest.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((frameCb) => {
+      queueMicrotask(() => frameCb(0))
+
+      return 1
+    })
+
     const canvas = makeCanvas()
 
     document.body.appendChild(canvas)
@@ -228,8 +234,12 @@ describe('bindStarFallback', () => {
 
     expect(typeof dispose).toBe('function')
 
-    cb() // resize repaint
-    expect(ctx.clearRect.mock.calls.length).toBeGreaterThan(1)
+    cb() // resize repaint queues outside the observer notification turn
+    cb() // a same-turn burst coalesces into the one queued repaint
+
+    await Promise.resolve()
+
+    expect(ctx.clearRect.mock.calls.length).toBe(2)
 
     dispose()
     expect(disconnect).toHaveBeenCalled()
